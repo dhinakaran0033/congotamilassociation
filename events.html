@@ -79,7 +79,7 @@
 <script src="js/db.js"></script>
 <script src="js/main.js"></script>
 <script>
-/* Events page: announcements + events (upcoming / look back), stored via js/db.js (browser IndexedDB). */
+/* Events page: announcements + events (upcoming / look back), loaded from the MySQL database through js/db.js. */
 (function () {
   const MAX_IMG = 5 << 20;
   const anns = CTADB.collection('announcements'), events = CTADB.collection('events');
@@ -118,13 +118,12 @@
     try {
       const [A, E] = await Promise.all([anns.list(), events.list()]);
       const today = todayStr();
-      A.sort((a, b) => b.createdAt - a.createdAt);
       const up = E.filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
       const past = E.filter(e => e.date < today).sort((a, b) => b.date.localeCompare(a.date));
       document.getElementById('annList').replaceChildren(...(A.length ? A.map(annCard) : [empty('No announcements.', 'அறிவிப்புகள் இல்லை.')]));
       document.getElementById('upList').replaceChildren(...(up.length ? up.map(e => eventCard(e, false)) : [empty('No upcoming events right now.', 'வரவிருக்கும் நிகழ்வுகள் இல்லை.')]));
       document.getElementById('pastList').replaceChildren(...(past.length ? past.map(e => eventCard(e, true)) : [empty('No past events yet.', 'கடந்த நிகழ்வுகள் இல்லை.')]));
-    } catch (x) { document.getElementById('annList').textContent = 'Could not open local database: ' + x.message; }
+    } catch (x) { document.getElementById('annList').textContent = 'Could not load data: ' + x.message; }
   }
   render();
 

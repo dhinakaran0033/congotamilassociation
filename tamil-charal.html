@@ -56,12 +56,10 @@
 <script src="js/db.js"></script>
 <script src="js/main.js"></script>
 <script>
-/* Tamil Charal library. Books are stored via js/db.js (browser IndexedDB, local only). */
+/* Tamil Charal library. Books are loaded from the MySQL database through api/books.php (see js/db.js). */
 (function () {
   const MAX_IMG = 5 << 20, MAX_PDF = 25 << 20;
   const store = CTADB.collection('books');
-  const listBooks = store.list;
-  store.list = async () => (await listBooks()).sort((a, b) => b.createdAt - a.createdAt);
 
   // ---------- UI ----------
   const list = document.getElementById('bookList');
@@ -90,7 +88,7 @@
     try {
       const books = await store.list();
       list.replaceChildren(...(books.length ? books.map((b, i) => card(b, i === 0)) : [el('p', 'empty-note', T('No books yet.', 'இதழ்கள் இல்லை.'))]));
-    } catch (e) { list.textContent = 'Could not open local database: ' + e.message; }
+    } catch (e) { list.textContent = 'Could not load data: ' + e.message; }
   }
   render();
 

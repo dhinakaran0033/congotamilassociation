@@ -77,17 +77,20 @@
   setLang(localStorage.getItem('cta-lang') || 'en');
 
   // ---------- Admin login ----------
-  // Static, client-side check for now (UI gate only: anyone can read these in the page source).
-  // Replace with a real backend login (e.g. Firebase Authentication) later.
-  const ADMIN = { user: 'admin@gmail.com', pass: 'Test@123' };
-  const AUTH_KEY = 'cta-auth';
+  // Checked on the server (api/auth.php, PHP session cookie). The browser only keeps a copy of "am I admin?"
+  // to show/hide buttons; every add/delete is checked again on the server.
+  let admin = false;
   const listeners = [];
-  const isAdmin = () => localStorage.getItem(AUTH_KEY) === '1';
+  const isAdmin = () => admin;
+  const authCall = async (body) => {
+    try { const r = await fetch('api/auth.php', { method: body ? 'POST' : 'GET', body, credentials: 'same-origin' }); return await r.json(); }
+    catch (e) { return { admin: false, error: 'server' }; }
+  };
   const loginBtn = document.getElementById('loginBtn');
   const renderAuth = () => {
-    document.body.classList.toggle('is-admin', isAdmin());
-    loginBtn.innerHTML = isAdmin() ? '🔓 ' + B('Logout', 'வெளியேறு') : '🔒 ' + B('Login', 'உள்நுழை');
-    listeners.forEach(fn => fn(isAdmin()));
+    document.body.classList.toggle('is-admin', admin);
+    loginBtn.innerHTML = admin ? '🔓 ' + B('Logout', 'வெளியேறு') : '🔒 ' + B('Login', 'உள்நுழை');
+    listeners.forEach(fn => fn(admin));
   };
   window.CTAAuth = { isAdmin, onChange: fn => listeners.push(fn) };
 
@@ -97,7 +100,7 @@
     <h3 id="loginTitle">${B('Admin Login', 'நிர்வாகி உள்நுழைவு')}</h3>
     <form id="loginForm" autocomplete="off" novalidate>
       <label for="lgUser">${B('Username', 'பயனர்பெயர்')}</label>
-      <input id="lgUser" type="email" required>
+      <input id="lgUser" type="text" autocapitalize="off" required>
       <label for="lgPass">${B('Password', 'கடவுச்சொல்')}</label>
       <input id="lgPass" type="password" required>
       <div class="form-err" id="lgErr" role="alert"></div>
@@ -108,23 +111,31 @@
   const closeLogin = () => lm.classList.remove('open');
   lm.addEventListener('click', e => { if (e.target === lm || e.target.hasAttribute('data-close')) closeLogin(); });
   document.addEventListener('keydown', e => e.key === 'Escape' && closeLogin());
-  loginBtn.addEventListener('click', () => {
-    if (isAdmin()) { localStorage.removeItem(AUTH_KEY); renderAuth(); return; }
+  loginBtn.addEventListener('click', async () => {
+    if (admin) { const fd = new FormData(); fd.append('action', 'logout'); await authCall(fd); admin = false; renderAuth(); return; }
     document.getElementById('lgErr').textContent = '';
     lm.classList.add('open');
     document.getElementById('lgUser').focus();
   });
-  document.getElementById('loginForm').addEventListener('submit', e => {
+  document.getElementById('loginForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const u = document.getElementById('lgUser').value.trim(), p = document.getElementById('lgPass').value;
-    if (u.toLowerCase() === ADMIN.user && p === ADMIN.pass) {
-      localStorage.setItem(AUTH_KEY, '1');
+    const fd = new FormData();
+    fd.append('action', 'login');
+    fd.append('username', document.getElementById('lgUser').value.trim());
+    fd.append('password', document.getElementById('lgPass').value);
+    const r = await authCall(fd);
+    if (r.admin) {
+      admin = true;
       e.target.reset(); closeLogin(); renderAuth();
     } else {
-      document.getElementById('lgErr').textContent = document.body.dataset.lang === 'ta' ? 'பயனர்பெயர் அல்லது கடவுச்சொல் தவறு.' : 'Invalid username or password.';
+      const ta = document.body.dataset.lang === 'ta';
+      document.getElementById('lgErr').textContent = r.error === 'server'
+        ? (ta ? 'சேவையகத்தை அடைய முடியவில்லை.' : 'Cannot reach the server. Open the site via http://localhost/ (XAMPP).')
+        : (ta ? 'பயனர்பெயர் அல்லது கடவுச்சொல் தவறு.' : 'Invalid username or password.');
     }
   });
   renderAuth();
+  authCall().then(r => { if (r.admin) { admin = true; renderAuth(); } }); // restore an existing admin session
 
   // Mobile menu
   const menu = document.getElementById('menu');

@@ -1,0 +1,4 @@
+# Uploaded files are data only: never execute scripts from here
+<FilesMatch "\.(php|phtml|phar|php[0-9]|pl|py|cgi)$">
+    Require all denied
+</FilesMatch>
