@@ -1,0 +1,4 @@
+# Never serve the config (it holds DB + admin credentials), even if PHP stops executing
+<FilesMatch "^config(\.sample)?\.php$">
+    Require all denied
+</FilesMatch>

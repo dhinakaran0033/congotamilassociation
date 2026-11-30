@@ -27,6 +27,7 @@
     </ul></nav>
     <div class="nav-actions">
       <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="ta">தமிழ்</button></div>
+      <button class="btn btn-login btn-sm" id="loginBtn" type="button"></button>
       <a class="btn btn-gold btn-sm" href="membership.html">${B('Join CTA', 'இணையுங்கள்')}</a>
       <button class="burger" id="burger" aria-label="Menu">☰</button>
     </div>
@@ -74,6 +75,67 @@
   };
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
   setLang(localStorage.getItem('cta-lang') || 'en');
+
+  // ---------- Admin login ----------
+  // Checked on the server (api/auth.php, PHP session cookie). The browser only keeps a copy of "am I admin?"
+  // to show/hide buttons; every add/delete is checked again on the server.
+  let admin = false;
+  const listeners = [];
+  const isAdmin = () => admin;
+  const authCall = async (body) => {
+    try { const r = await fetch('api/auth.php', { method: body ? 'POST' : 'GET', body, credentials: 'same-origin' }); return await r.json(); }
+    catch (e) { return { admin: false, error: 'server' }; }
+  };
+  const loginBtn = document.getElementById('loginBtn');
+  const renderAuth = () => {
+    document.body.classList.toggle('is-admin', admin);
+    loginBtn.innerHTML = admin ? '🔓 ' + B('Logout', 'வெளியேறு') : '🔒 ' + B('Login', 'உள்நுழை');
+    listeners.forEach(fn => fn(admin));
+  };
+  window.CTAAuth = { isAdmin, onChange: fn => listeners.push(fn) };
+
+  document.body.insertAdjacentHTML('beforeend', `
+  <div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal-box">
+    <button class="modal-x" type="button" aria-label="Close" data-close>✕</button>
+    <h3 id="loginTitle">${B('Admin Login', 'நிர்வாகி உள்நுழைவு')}</h3>
+    <form id="loginForm" autocomplete="off" novalidate>
+      <label for="lgUser">${B('Username', 'பயனர்பெயர்')}</label>
+      <input id="lgUser" type="text" autocapitalize="off" required>
+      <label for="lgPass">${B('Password', 'கடவுச்சொல்')}</label>
+      <input id="lgPass" type="password" required>
+      <div class="form-err" id="lgErr" role="alert"></div>
+      <button class="btn btn-gold" type="submit">${B('Login', 'உள்நுழை')}</button>
+    </form>
+  </div></div>`);
+  const lm = document.getElementById('loginModal');
+  const closeLogin = () => lm.classList.remove('open');
+  lm.addEventListener('click', e => { if (e.target === lm || e.target.hasAttribute('data-close')) closeLogin(); });
+  document.addEventListener('keydown', e => e.key === 'Escape' && closeLogin());
+  loginBtn.addEventListener('click', async () => {
+    if (admin) { const fd = new FormData(); fd.append('action', 'logout'); await authCall(fd); admin = false; renderAuth(); return; }
+    document.getElementById('lgErr').textContent = '';
+    lm.classList.add('open');
+    document.getElementById('lgUser').focus();
+  });
+  document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append('action', 'login');
+    fd.append('username', document.getElementById('lgUser').value.trim());
+    fd.append('password', document.getElementById('lgPass').value);
+    const r = await authCall(fd);
+    if (r.admin) {
+      admin = true;
+      e.target.reset(); closeLogin(); renderAuth();
+    } else {
+      const ta = document.body.dataset.lang === 'ta';
+      document.getElementById('lgErr').textContent = r.error === 'server'
+        ? (ta ? 'சேவையகத்தை அடைய முடியவில்லை.' : 'Cannot reach the server. Open the site via http://localhost/ (XAMPP).')
+        : (ta ? 'பயனர்பெயர் அல்லது கடவுச்சொல் தவறு.' : 'Invalid username or password.');
+    }
+  });
+  renderAuth();
+  authCall().then(r => { if (r.admin) { admin = true; renderAuth(); } }); // restore an existing admin session
 
   // Mobile menu
   const menu = document.getElementById('menu');
