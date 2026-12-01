@@ -66,7 +66,7 @@
     <input id="evTitle" maxlength="150" required>
     <label for="evDesc"><span class="en">Description</span><span class="ta">விளக்கம்</span></label>
     <textarea id="evDesc" maxlength="600" required></textarea>
-    <label for="evImg"><span class="en">Event image (JPG/PNG, max 5 MB)</span><span class="ta">நிகழ்வுப் படம் (அதிகபட்சம் 5 MB)</span></label>
+    <label for="evImg"><span class="en">Event image (JPG/PNG, max 5 MB – when editing, leave empty to keep current)</span><span class="ta">நிகழ்வுப் படம் (அதிகபட்சம் 5 MB)</span></label>
     <input id="evImg" type="file" accept="image/*" required>
     <img class="img-preview" id="evPrev" alt="Preview">
     <label for="evPhotos"><span class="en">Photos link, e.g. Facebook album (optional – shown after the event)</span><span class="ta">படங்கள் இணைப்பு (விருப்பம் – நிகழ்வுக்குப் பின் காட்டப்படும்)</span></label>
@@ -87,11 +87,12 @@
   // Bilingual text for starter items (titleTa set); plain text for admin-added items
   const T = (en, ta) => { const f = document.createDocumentFragment();
     [['en', en], ['ta', ta]].forEach(([c, t]) => f.append(el('span', c, t))); return f; };
-  const txt = (o, k) => o[k + 'Ta'] ? T(o[k], o[k + 'Ta']) : document.createTextNode(o[k] || '');
+  const txt = (o, k) => o[k + 'Ta'] ? T(o[k], o[k + 'Ta']) : CTAI18n.bi(o[k]);
   let urls = [];
   const blobUrl = f => { const u = URL.createObjectURL(f); urls.push(u); return u; };
   const fmt = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const todayStr = () => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); };
+  const editBtn = open => { const b = el('button', 'btn btn-gold btn-sm del-btn', '✎ ', T('EDIT', 'திருத்து')); b.type = 'button'; b.onclick = open; return b; };
   const delBtn = (what, remove) => { const b = el('button', 'btn btn-danger btn-sm del-btn', '🗑 ', T('DELETE', 'நீக்கு')); b.type = 'button';
     b.onclick = async () => { if (CTAAuth.isAdmin() && confirm('Delete "' + what.title + '"?')) { await remove(); render(); } }; return b; };
 
@@ -99,8 +100,8 @@
     const head = el('b', null, txt(a, 'title')); head.style.cssText = 'color:var(--maroon);font-weight:600';
     const body = el('div', null, head);
     if (a.description) { const s = el('small', null, txt(a, 'description')); s.style.display = 'block'; body.append(s); }
-    const d = delBtn(a, () => anns.remove(a.id)); d.style.marginLeft = 'auto';
-    return el('div', 'notice in', el('span', 'bell', '🔔'), body, d);
+    const d = delBtn(a, () => anns.remove(a.id)), ed = editBtn(() => openAnn(a)); ed.style.marginLeft = 'auto'; ed.style.marginRight = '6px';
+    return el('div', 'notice in', el('span', 'bell', '🔔'), body, ed, d);
   }
 
   function eventCard(ev, past) {
@@ -108,7 +109,7 @@
     const body = el('div', 'body', el('span', 'date-tag', (past ? '' : 'Date: ') + fmt(ev.date)), el('h3', null, txt(ev, 'title')));
     if (ev.description) body.append(el('p', null, txt(ev, 'description')));
     if (past && ev.photosUrl) { const a = el('a', 'btn btn-maroon btn-sm', T('VIEW PHOTOS', 'படங்களைக் காண')); a.href = ev.photosUrl; a.target = '_blank'; a.rel = 'noopener'; body.append(a, ' '); }
-    body.append(delBtn(ev, () => events.remove(ev.id)));
+    body.append(editBtn(() => openEv(ev)), ' ', delBtn(ev, () => events.remove(ev.id)));
     return el('div', 'event in', img, body);
   }
 
@@ -123,14 +124,25 @@
       document.getElementById('annList').replaceChildren(...(A.length ? A.map(annCard) : [empty('No announcements.', 'அறிவிப்புகள் இல்லை.')]));
       document.getElementById('upList').replaceChildren(...(up.length ? up.map(e => eventCard(e, false)) : [empty('No upcoming events right now.', 'வரவிருக்கும் நிகழ்வுகள் இல்லை.')]));
       document.getElementById('pastList').replaceChildren(...(past.length ? past.map(e => eventCard(e, true)) : [empty('No past events yet.', 'கடந்த நிகழ்வுகள் இல்லை.')]));
+      CTAI18n.fill();
     } catch (x) { document.getElementById('annList').textContent = 'Could not load data: ' + x.message; }
   }
   render();
 
   // ----- popups -----
+  let editingAnn = null, editingEv = null;
+  const openers = new Map();
+  const heading = (id, en, ta) => document.getElementById(id).replaceChildren(T(en, ta));
+  const setMode = () => {
+    heading('annH', editingAnn ? 'Edit Announcement' : 'Add Announcement', editingAnn ? 'அறிவிப்பைத் திருத்து' : 'அறிவிப்பு சேர்க்க');
+    heading('evH', editingEv ? 'Edit Event' : 'Add Event', editingEv ? 'நிகழ்வைத் திருத்து' : 'நிகழ்வு சேர்க்க');
+    document.querySelector('#evForm button[type=submit]').replaceChildren(editingEv ? T('Save Changes', 'மாற்றங்களைச் சேமி') : T('Save Event', 'சேமி'));
+  };
   const wire = (modal, btn, form) => {
     const close = () => modal.classList.remove('open');
-    btn.onclick = () => { if (!CTAAuth.isAdmin()) return; form.reset(); form.querySelector('.form-err').textContent = ''; form.querySelectorAll('.img-preview').forEach(i => i.style.display = 'none'); modal.classList.add('open'); };
+    const open = () => { if (!CTAAuth.isAdmin()) return; form.reset(); form.querySelector('.form-err').textContent = ''; form.querySelectorAll('.img-preview').forEach(i => i.style.display = 'none'); modal.classList.add('open'); };
+    btn.onclick = () => { editingAnn = editingEv = null; setMode(); open(); };
+    openers.set(modal, open);
     modal.addEventListener('click', e => { if (e.target === modal || e.target.hasAttribute('data-close')) close(); });
     document.addEventListener('keydown', e => e.key === 'Escape' && close());
     CTAAuth.onChange(ok => { if (!ok) close(); });
@@ -139,11 +151,15 @@
 
   const annForm = document.getElementById('annForm');
   const closeAnn = wire(document.getElementById('annModal'), document.getElementById('addAnnBtn'), annForm);
+  function openAnn(a) {
+    editingAnn = a; editingEv = null; setMode(); openers.get(document.getElementById('annModal'))();
+    annForm.anTitle.value = a.title; annForm.anDesc.value = a.description || '';
+  }
   annForm.addEventListener('submit', async e => {
     e.preventDefault(); if (!CTAAuth.isAdmin()) return;
     const title = annForm.anTitle.value.trim(), description = annForm.anDesc.value.trim(), err = document.getElementById('anErr');
     if (!title || !description) { err.textContent = 'Title and description are required.'; return; }
-    try { await anns.add({ title, description }); closeAnn(); render(); } catch (x) { err.textContent = 'Could not save: ' + x.message; }
+    try { await (editingAnn ? anns.update(editingAnn.id, { title, description }) : anns.add({ title, description })); closeAnn(); render(); } catch (x) { err.textContent = 'Could not save: ' + x.message; }
   });
 
   const evForm = document.getElementById('evForm'), prev = document.getElementById('evPrev');
@@ -152,6 +168,11 @@
     const f = e.target.files[0]; if (prev.src.startsWith('blob:')) URL.revokeObjectURL(prev.src);
     if (f && f.type.startsWith('image/')) { prev.src = URL.createObjectURL(f); prev.style.display = 'block'; } else prev.style.display = 'none';
   };
+  function openEv(ev) {
+    editingEv = ev; editingAnn = null; setMode(); openers.get(document.getElementById('evModal'))();
+    evForm.evDate.value = ev.date; evForm.evTitle.value = ev.title; evForm.evDesc.value = ev.description || ''; evForm.evPhotos.value = ev.photosUrl || '';
+    prev.src = ev.imageUrl; prev.style.display = 'block';
+  }
   evForm.addEventListener('submit', async e => {
     e.preventDefault(); if (!CTAAuth.isAdmin()) return;
     const date = evForm.evDate.value, title = evForm.evTitle.value.trim(), description = evForm.evDesc.value.trim();
@@ -159,10 +180,10 @@
     const fail = m => { err.textContent = m; };
     if (!date) return fail('Please choose the event date.');
     if (!title || !description) return fail('Title and description are required.');
-    if (!image || !image.type.startsWith('image/')) return fail('Please choose an event image.');
-    if (image.size > MAX_IMG) return fail('Image must be 5 MB or smaller.');
+    if (image ? !image.type.startsWith('image/') : !editingEv) return fail('Please choose an event image.');
+    if (image && image.size > MAX_IMG) return fail('Image must be 5 MB or smaller.');
     if (photosUrl && !/^https?:\/\//i.test(photosUrl)) return fail('Photos link must start with http:// or https://');
-    try { await events.add({ date, title, description, image, photosUrl }); closeEv(); render(); } catch (x) { fail('Could not save: ' + x.message); }
+    try { await (editingEv ? events.update(editingEv.id, { date, title, description, image, photosUrl }) : events.add({ date, title, description, image, photosUrl })); closeEv(); render(); } catch (x) { fail('Could not save: ' + x.message); }
   });
 })();
 </script>

@@ -19,6 +19,11 @@
         Object.entries(data).forEach(([k, v]) => { if (v != null) fd.append(k, v); });
         return call(url, { method: 'POST', body: fd });
       },
+      update: (id, data) => {
+        const fd = new FormData();
+        Object.entries(data).forEach(([k, v]) => { if (v != null) fd.append(k, v); });
+        return call(url + '?id=' + encodeURIComponent(id), { method: 'POST', body: fd });
+      },
       remove: id => call(url + '?id=' + encodeURIComponent(id), { method: 'DELETE' })
     };
   };

@@ -3,6 +3,61 @@
   const B = (en, ta) => `<span class="en">${en}</span><span class="ta">${ta}</span>`;
   const page = document.body.dataset.page || 'home';
 
+  /* Real-time translation for admin-typed text (events, announcements, books). Nothing extra is stored in the database:
+     bi(text) renders both language spans; the one for the other language is translated in the visitor's browser
+     (free MyMemory API) the first time that language is shown, and cached in localStorage. */
+  const I18N_KEY = 'cta-tr', trCache = (() => { try { return JSON.parse(localStorage.getItem(I18N_KEY)) || {}; } catch (e) { return {}; } })();
+  const isTamil = s => /[஀-௿]/.test(s);
+  const byteLen = s => new TextEncoder().encode(s).length;
+  const chunkText = (text, max = 450) => {   // MyMemory accepts ~500 bytes per request
+    const out = []; let cur = '';
+    for (let p of text.split(/(?<=[.!?।\n])\s*/).filter(Boolean)) {
+      while (byteLen(p) > max) { let cut = p.slice(0, Math.floor(max / 3)); const sp = cut.lastIndexOf(' '); if (sp > 0) cut = cut.slice(0, sp); if (cur) { out.push(cur); cur = ''; } out.push(cut); p = p.slice(cut.length).trimStart(); }
+      if (!p) continue;
+      if (cur && byteLen(cur + ' ' + p) > max) { out.push(cur); cur = ''; }
+      cur = cur ? cur + ' ' + p : p;
+    }
+    if (cur) out.push(cur);
+    return out;
+  };
+  const translate = async (text, from, to) => {
+    const key = from + to + '|' + text;
+    if (trCache[key]) return trCache[key];
+    const parts = [];
+    for (const c of chunkText(text)) {
+      const r = await fetch('https://api.mymemory.translated.net/get?langpair=' + from + '|' + to + '&q=' + encodeURIComponent(c));
+      const j = await r.json(), t = j.responseData && j.responseData.translatedText;
+      if (!t || +j.responseStatus !== 200 || /MYMEMORY WARNING/i.test(t)) throw new Error('translation unavailable');
+      const d = document.createElement('textarea'); d.innerHTML = t; parts.push(d.value);   // decode HTML entities
+    }
+    const res = parts.join(' ');
+    trCache[key] = res;
+    try { localStorage.setItem(I18N_KEY, JSON.stringify(trCache)); } catch (e) { /* storage full: ignore */ }
+    return res;
+  };
+  // Shows the original text until the translation arrives (or forever if translation is unavailable).
+  const bi = text => {
+    text = text || '';
+    const f = document.createDocumentFragment(), ta = isTamil(text), mk = (cls, tr) => {
+      const s = document.createElement('span'); s.className = cls; s.textContent = text;
+      if (tr) { s.dataset.tr = text; s.dataset.from = ta ? 'ta' : 'en'; s.dataset.to = ta ? 'en' : 'ta'; }
+      f.append(s);
+    };
+    mk('en', ta); mk('ta', !ta);
+    return f;
+  };
+  const fill = () => {
+    const lang = document.body.dataset.lang;
+    document.querySelectorAll('span[data-tr]:not([data-busy])').forEach(s => {
+      if (s.className !== lang) return;
+      s.dataset.busy = '1';
+      translate(s.dataset.tr, s.dataset.from, s.dataset.to)
+        .then(t => { s.textContent = t; delete s.dataset.tr; })
+        .catch(() => { delete s.dataset.busy; });   // keep original text; retried on next language switch
+    });
+  };
+  window.CTAI18n = { bi, fill };
+
   const links = [
     ['home', 'index.html', 'Home', 'முகப்பு'],
     ['about', 'about.html', 'About Us', 'எங்களைப் பற்றி'],
@@ -72,6 +127,7 @@
     localStorage.setItem('cta-lang', l);
     document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
     document.querySelectorAll('[data-ph-en]').forEach(el => el.placeholder = l === 'ta' ? el.dataset.phTa : el.dataset.phEn);
+    fill();
   };
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
   setLang(localStorage.getItem('cta-lang') || 'en');

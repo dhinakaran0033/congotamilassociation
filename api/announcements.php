@@ -12,8 +12,16 @@ if (method() === 'GET') {
 
 require_admin();
 
+if (method() === 'POST' && isset($_GET['id'])) {   // update (Tamil versions are cleared so the edited English text shows)
+    $id = id_param();
+    $pdo->prepare('UPDATE announcements SET title = ?, description = ?, title_ta = NULL, description_ta = NULL WHERE id = ?')
+        ->execute([text('title', 150), text('description', 500), $id]);
+    out(['ok' => true]);
+}
+
 if (method() === 'POST') {
-    $pdo->prepare('INSERT INTO announcements (title, description) VALUES (?,?)')->execute([text('title', 150), text('description', 500)]);
+    $pdo->prepare('INSERT INTO announcements (title, description) VALUES (?,?)')
+        ->execute([text('title', 150), text('description', 500)]);
     out(['id' => (int)$pdo->lastInsertId()], 201);
 }
 

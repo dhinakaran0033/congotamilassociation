@@ -42,10 +42,10 @@
     <input id="bkTitle" maxlength="150" required>
     <label for="bkDesc"><span class="en">Description</span><span class="ta">விளக்கம்</span></label>
     <textarea id="bkDesc" maxlength="500" required></textarea>
-    <label for="bkImg"><span class="en">Cover image (JPG/PNG, max 5 MB)</span><span class="ta">அட்டைப் படம் (அதிகபட்சம் 5 MB)</span></label>
+    <label for="bkImg"><span class="en">Cover image (JPG/PNG, max 5 MB – when editing, leave empty to keep current)</span><span class="ta">அட்டைப் படம் (அதிகபட்சம் 5 MB)</span></label>
     <input id="bkImg" type="file" accept="image/*" required>
     <img class="img-preview" id="bkPrev" alt="Preview">
-    <label for="bkPdf"><span class="en">PDF file (max 25 MB)</span><span class="ta">PDF கோப்பு (அதிகபட்சம் 25 MB)</span></label>
+    <label for="bkPdf"><span class="en">PDF file (max 25 MB – when editing, leave empty to keep current)</span><span class="ta">PDF கோப்பு (அதிகபட்சம் 25 MB)</span></label>
     <input id="bkPdf" type="file" accept="application/pdf,.pdf" required>
     <div class="form-err" id="bkErr" role="alert"></div>
     <button class="btn btn-gold" type="submit"><span class="en">Save Book</span><span class="ta">சேமி</span></button>
@@ -74,12 +74,16 @@
     const pdf = b.pdf ? blobUrl(b.pdf) : b.pdfUrl;
     const read = el('a', 'btn btn-maroon', '📖 ', T('READ ONLINE', 'இணையத்தில் படிக்க')); read.href = pdf; read.target = '_blank'; read.rel = 'noopener';
     const dl = el('a', 'btn btn-gold', '⬇ ', T('DOWNLOAD PDF', 'PDF பதிவிறக்கம்')); dl.href = pdf; dl.download = (b.title.replace(/[\\/:*?"<>|]+/g, '').trim() || 'book') + '.pdf';
+    const ed = el('button', 'btn btn-gold del-btn', '✎ ', T('EDIT', 'திருத்து')); ed.type = 'button';
+    ed.onclick = () => openForm(b);
     const rm = el('button', 'btn btn-danger del-btn', '🗑 ', T('DELETE', 'நீக்கு')); rm.type = 'button';
     rm.onclick = async () => { if (CTAAuth.isAdmin() && confirm('Delete "' + b.title + '"?')) { await store.remove(b.id); render(); } };
     const info = el('div');
     if (first) info.append(el('span', 'date-tag', T('Latest issue', 'புதிய இதழ்')));
-    const d = el('p', 'desc'); d.textContent = b.description;
-    info.append(el('h2', null, b.title), d, el('div', 'btns', read, dl, rm));
+    // show the Tamil / English version matching the language toggle (falls back to the single stored text)
+    const txt = k => CTAI18n.bi(b[k]);
+    const d = el('p', 'desc', txt('description'));
+    info.append(el('h2', null, txt('title')), d, el('div', 'btns', read, dl, ed, rm));
     return el('div', 'issue in', cover, info);
   }
 
@@ -88,6 +92,7 @@
     try {
       const books = await store.list();
       list.replaceChildren(...(books.length ? books.map((b, i) => card(b, i === 0)) : [el('p', 'empty-note', T('No books yet.', 'இதழ்கள் இல்லை.'))]));
+      CTAI18n.fill();
     } catch (e) { list.textContent = 'Could not load data: ' + e.message; }
   }
   render();
@@ -96,7 +101,19 @@
   const modal = document.getElementById('bookModal'), form = document.getElementById('bookForm');
   const err = document.getElementById('bkErr'), prev = document.getElementById('bkPrev');
   const close = () => modal.classList.remove('open');
-  document.getElementById('addBookBtn').onclick = () => { if (!CTAAuth.isAdmin()) return; form.reset(); prev.style.display = 'none'; err.textContent = ''; modal.classList.add('open'); };
+  const heading = document.getElementById('bookTitleH'), saveBtn = form.querySelector('button[type=submit]');
+  let editing = null;   // book being edited, or null when adding
+  function openForm(book) {
+    if (!CTAAuth.isAdmin()) return;
+    editing = book || null;
+    form.reset(); err.textContent = '';
+    heading.replaceChildren(editing ? T('Edit Book', 'இதழைத் திருத்து') : T('Add New Book', 'புதிய இதழ் சேர்க்க'));
+    saveBtn.replaceChildren(editing ? T('Save Changes', 'மாற்றங்களைச் சேமி') : T('Save Book', 'சேமி'));
+    if (editing) { form.bkTitle.value = editing.title; form.bkDesc.value = editing.description; prev.src = editing.imageUrl; prev.style.display = 'block'; }
+    else prev.style.display = 'none';
+    modal.classList.add('open');
+  }
+  document.getElementById('addBookBtn').onclick = () => openForm(null);
   modal.addEventListener('click', e => { if (e.target === modal || e.target.hasAttribute('data-close')) close(); });
   document.addEventListener('keydown', e => e.key === 'Escape' && close());
   CTAAuth.onChange(ok => { if (!ok) close(); });
@@ -112,11 +129,11 @@
     const image = form.bkImg.files[0], pdf = form.bkPdf.files[0];
     const fail = m => { err.textContent = m; };
     if (!title || !description) return fail('Title and description are required.');
-    if (!image || !image.type.startsWith('image/')) return fail('Please choose a cover image.');
-    if (image.size > MAX_IMG) return fail('Image must be 5 MB or smaller.');
-    if (!pdf || (pdf.type !== 'application/pdf' && !/\.pdf$/i.test(pdf.name))) return fail('Please choose a PDF file.');
-    if (pdf.size > MAX_PDF) return fail('PDF must be 25 MB or smaller.');
-    try { await store.add({ title, description, image, pdf }); close(); render(); }
+    if (image ? !image.type.startsWith('image/') : !editing) return fail('Please choose a cover image.');
+    if (image && image.size > MAX_IMG) return fail('Image must be 5 MB or smaller.');
+    if (pdf ? (pdf.type !== 'application/pdf' && !/\.pdf$/i.test(pdf.name)) : !editing) return fail('Please choose a PDF file.');
+    if (pdf && pdf.size > MAX_PDF) return fail('PDF must be 25 MB or smaller.');
+    try { await (editing ? store.update(editing.id, { title, description, image, pdf }) : store.add({ title, description, image, pdf })); close(); render(); }
     catch (x) { fail('Could not save: ' + x.message); }
   });
 })();
