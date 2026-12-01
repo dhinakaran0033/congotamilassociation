@@ -58,13 +58,13 @@ Go to **http://localhost/cta/** (never double-click the HTML files; PHP only run
 | Upload fails for big PDFs | In `C:\xampp\php\php.ini` set `upload_max_filesize = 30M` and `post_max_size = 32M`, then restart Apache. |
 | Tamil text shows as `???` | Re-import `schema.sql` (it uses utf8mb4). |
 
-## Deploy to Hostinger (hPanel, PHP + MySQL)
-Hostinger uses **hPanel** (not cPanel); the steps are the same idea. You need a plan with PHP + MySQL (Premium/Business Web Hosting or Cloud, not a website-builder-only plan).
+## Deploy to Hostinger / any cPanel host (PHP + MySQL)
+Menu names below are for **cPanel** (Hostinger's own hPanel uses similar names under *Databases*, *Files* and *Advanced*). You need a plan with PHP + MySQL.
 
 1. **Test locally first** (XAMPP steps above) so problems aren't mixed with hosting problems.
-2. **Create the database:** hPanel > *Websites* > *Manage* > **Databases > MySQL Databases**. Enter a database name, a user name and a strong password, click *Create*. Hostinger adds a prefix, so the real names look like `u123456789_cta` (database) and `u123456789_ctauser` (user). Write down all three values.
-3. **Import the tables:** same page > *Enter phpMyAdmin* for that database > *Import* > choose `schema.sql` > *Go*. You should see `books`, `announcements`, `events`, `users`.
-4. **Upload the site:** hPanel > **Files > File Manager** > `public_html` (or drag-and-drop / FTP). Upload the HTML files and the `api`, `css`, `js`, `images`, `uploads` folders. Do **not** upload `wordpress/`, `.git/`, `README.md` or `schema.sql`.
+2. **Create the database:** cPanel > **MySQL Databases** (or *MySQL Database Wizard*): create a database, create a user with a strong password, then *Add User To Database* with **All Privileges**. cPanel adds a prefix, so the real names look like `acct_cta` and `acct_ctauser`. Write them down.
+3. **Import the tables:** cPanel > **phpMyAdmin** > select that database > *Import* > choose `schema.sql` > *Go*. You should see `books`, `announcements`, `events`, `users`.
+4. **Upload the site:** cPanel > **File Manager** > `public_html` (or FTP). Upload the HTML files and the `api`, `css`, `js`, `images`, `uploads` folders. Do **not** upload `wordpress/`, `.git/`, `README.md` or `schema.sql`.
 5. **Create `api/config.php` on the server** (File Manager > `public_html/api`): upload/edit it so it contains your hosting values (do not leave the local `root` settings):
    ```php
    <?php
@@ -75,18 +75,33 @@ Hostinger uses **hPanel** (not cPanel); the steps are the same idea. You need a 
        'db_pass' => 'the password from step 2',
    ];
    ```
-6. **PHP version and extensions:** hPanel > **Advanced > PHP Configuration**: choose PHP 8.1+ and make sure `pdo_mysql`, `mysqlnd` and `fileinfo` are ticked.
-7. **Folder permissions:** `uploads/covers`, `uploads/pdfs`, `uploads/events` must be writable (755; use 775 only if uploads fail).
+6. **PHP version and extensions:** cPanel > **Select PHP Version** (or *MultiPHP Manager*): choose PHP 8.1+. In Select PHP Version > *Extensions* tick `pdo_mysql`, `mysqlnd`, `fileinfo`. If you cannot find this, they are normally on by default; just test login and an upload.
+7. **Folder permissions:** File Manager > `uploads` > right-click `covers`, `pdfs`, `events` > **Change Permissions**: 755 (use 775 only if uploads fail).
 8. **Create the login user:** on your PC run `C:\xampp\php\php.exe api\create-user.php --hash YourStrongPassword` (prints a hash starting with `$2y$`). In phpMyAdmin open the `users` table > *Insert*: fill `name`, `username`, paste the hash into `password`; leave `userid` and `created_at` empty.
-9. **HTTPS:** hPanel > **Security > SSL** and turn on *Force HTTPS*.
+9. **HTTPS:** cPanel > **SSL/TLS Status** > run *AutoSSL*. To force HTTPS use *Domains > Force HTTPS Redirect*, or add to `public_html/.htaccess`: `RewriteEngine On`, `RewriteCond %{HTTPS} off`, `RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [L,R=301]` (one per line).
 10. **Test:** open your domain, log in, add an event with an image, add a book with a PDF, then delete them.
 11. **Clean up:** delete `api/create-user.php` and `api/config.sample.php` from the server (they're not needed live).
 
 Notes
 - The starter Tamil Charal PDFs in `schema.sql` link to the old `congotamilassociation.com/wp-content/...` WordPress addresses. If that WordPress site goes away, those links break: download the PDFs, then delete the starter books and re-add them through the site's *Add new book* so they're stored in `uploads/`.
-- If the live domain still runs WordPress, don't overwrite it: use a subdomain (hPanel > *Domains > Subdomains*) while testing.
-- Uploading very large PDFs: if it fails, raise `upload_max_filesize` and `post_max_size` in hPanel > *PHP Configuration*.
+- If the live domain still runs WordPress, don't overwrite it: use a subdomain (cPanel > *Domains > Subdomains*) while testing.
+- Uploading very large PDFs: if it fails, raise `upload_max_filesize` and `post_max_size` in cPanel > *MultiPHP INI Editor* (or Select PHP Version > Options).
 
 ## Security notes
 - Admin credentials live only in `api/config.php` (server side, blocked from direct download, not in git). Use a strong password on the live site and serve the site over HTTPS.
 - Uploads are checked by real file type and size, saved with random names, and scripts can't run from `uploads/`.
+
+## If you can't find PHP settings in cPanel
+You don't need them. Do this instead:
+1. Upload `check.php` to `public_html` and open `https://yourdomain/check.php`.
+   - You see the report: PHP is working. Fix any line marked FAIL.
+   - You see PHP source code or a download prompt: PHP isn't enabled on that hosting plan or folder. Contact name.com support and ask: "Please enable PHP 8.x with PDO MySQL on my hosting."
+2. Missing `pdo_mysql` / `fileinfo`: ask support to enable them (some hosts have no switch for it).
+3. Upload size too small: create a file named `.user.ini` in `public_html` containing
+   ```
+   upload_max_filesize = 30M
+   post_max_size = 32M
+   ```
+   Wait a few minutes, then reload `check.php` to confirm.
+4. Folder permissions: File Manager > right-click the folder > **Change Permissions** (755, or 775 if uploads fail).
+5. Delete `check.php` when everything says OK.

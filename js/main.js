@@ -27,7 +27,6 @@
     </ul></nav>
     <div class="nav-actions">
       <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="ta">தமிழ்</button></div>
-      <button class="btn btn-login btn-sm" id="loginBtn" type="button"></button>
       <a class="btn btn-gold btn-sm" href="membership.html">${B('Join CTA', 'இணையுங்கள்')}</a>
       <button class="burger" id="burger" aria-label="Menu">☰</button>
     </div>
@@ -55,6 +54,7 @@
       <a href="mailto:ctakinshasa@gmail.com">✉ ctakinshasa@gmail.com</a>
       <a href="https://wa.me/918754982735">💬 +91 87549 82735</a>
       <p style="margin-top:8px">📍 Kinshasa, D.R. Congo</p>
+      <button class="foot-login" id="loginBtn" type="button"></button>
     </div>
   </div>
   <div class="copy"><div class="container">© <span id="yr"></span> ${B('Congo Tamil Association (formerly TYCA Congo). All rights reserved.', 'காங்கோ தமிழ்ச் சங்கம் (முன்னர் TYCA காங்கோ). அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.')}</div></div>
@@ -89,7 +89,7 @@
   const loginBtn = document.getElementById('loginBtn');
   const renderAuth = () => {
     document.body.classList.toggle('is-admin', admin);
-    loginBtn.innerHTML = admin ? '🔓 ' + B('Logout', 'வெளியேறு') : '🔒 ' + B('Login', 'உள்நுழை');
+    loginBtn.innerHTML = admin ? '🔓 ' + B('Logout', 'வெளியேறு') : '🔒 ' + B('Admin Login', 'நிர்வாகி உள்நுழைவு');
     listeners.forEach(fn => fn(admin));
   };
   window.CTAAuth = { isAdmin, onChange: fn => listeners.push(fn) };
