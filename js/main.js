@@ -75,7 +75,7 @@
     <div><a href="mailto:ctakinshasa@gmail.com">✉ ctakinshasa@gmail.com</a><span class="sep">|</span><a href="https://wa.me/918754982735">📞 +91 87549 82735</a></div>
   </div></div>
   <header class="nav"><div class="container">
-    <a class="brand" href="index.html"><img src="images/cropped-CTA-LOGO-2023-3-scaled-1.jpg" alt="CTA Logo">
+    <a class="brand" href="index.html"><img src="images/cropped-CTA-LOGO-2023-3-scaled-1.png" alt="CTA Logo">
       <span><b>${B('Congo Tamil Association', 'காங்கோ தமிழ்ச் சங்கம்')}</b><small>CTA · Kinshasa</small></span></a>
     <nav class="menu" id="menu"><ul>
       ${links.map(l => `<li><a href="${l[1]}" class="${l[0] === page ? 'active' : ''}">${B(l[2], l[3])}</a></li>`).join('')}
@@ -92,7 +92,7 @@
   <div class="kanchi"></div>
   <footer><div class="container wrap">
     <div>
-      <a class="brand" href="index.html"><img src="images/cropped-CTA-LOGO-2023-3-scaled-1.jpg" alt="CTA"><span><b>${B('Congo Tamil Association', 'காங்கோ தமிழ்ச் சங்கம்')}</b></span></a>
+      <a class="brand" href="index.html"><img src="images/cropped-CTA-LOGO-2023-3-scaled-1.png" alt="CTA"><span><b>${B('Congo Tamil Association', 'காங்கோ தமிழ்ச் சங்கம்')}</b></span></a>
       <p style="margin-top:16px">${B('Preserving and promoting Tamil language, culture and traditions in D.R. Congo since 2011.', '2011 முதல் காங்கோவில் தமிழ் மொழி, பண்பாடு, மரபுகளைப் போற்றி வளர்க்கிறோம்.')}</p>
       <p style="margin-top:12px;color:var(--gold);font-family:var(--font-head)">இணைவோம்! சாதிப்போம்!</p>
     </div>
