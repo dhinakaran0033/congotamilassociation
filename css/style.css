@@ -444,3 +444,75 @@ body.is-admin .del-btn{display:inline-flex}
 @keyframes anthem-ring2{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
 @keyframes anthem-nudge{0%,100%{transform:translate(-38%,-50%)}50%{transform:translate(-26%,-50%)}}
 .cta-stack{margin-top:34px}
+
+/* ---------- Extra responsive polish: very small phones, tablets, laptops, big screens ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,video,iframe{max-width:100%}
+.modal-box{max-width:calc(100vw - 24px)}
+p,h1,h2,h3,h4,.notice,.event .body{overflow-wrap:anywhere}
+
+/* tablets (portrait) */
+@media(max-width:900px){
+  .hero{min-height:auto}
+  .hero .container{padding:50px 0 110px;gap:30px}
+  .hero p{font-size:1rem}
+  .page-hero{padding-top:50px;padding-bottom:50px}
+}
+/* phones */
+@media(max-width:600px){
+  html{font-size:15px}
+  .topbar .container{justify-content:center;text-align:center;font-size:.78rem}
+  .hero .container{padding:36px 0 100px}
+  .hero-emblem{max-width:210px}
+  .hero .actions{justify-content:center}
+  .cta-stack{width:100%}
+  .cta-stack .actions{width:100%;justify-content:center}
+  .cta-stack .actions .btn{flex:1 1 200px;justify-content:center;text-align:center}
+  .anthem-btn{min-width:0;padding:8px 18px 8px 10px;font-size:.88rem}
+  .anthem-btn .vis{display:none}
+  .anthem-cap{text-align:center;font-size:.8rem}
+  .section{padding:52px 0}
+  .stats{margin-top:-40px}
+  .masonry{columns:2 140px;column-gap:12px}
+  .masonry figure{margin-bottom:12px}
+  .btn{padding-inline:20px}
+  .notice{flex-wrap:wrap}
+  .admin-bar{flex-wrap:wrap}
+  .float-wa{width:50px;height:50px;right:14px;bottom:14px}
+}
+/* very small phones */
+@media(max-width:400px){
+  html{font-size:14px}
+  .container{width:94%}
+  .brand b{font-size:.8rem}
+  .brand img{width:40px;height:40px}
+  header.nav .container{gap:8px;height:68px}
+  .lang button{padding:3px 7px;font-size:.66rem}
+  .nav-actions{gap:6px}
+  .stats .grid{grid-template-columns:1fr}
+  .masonry{columns:1}
+  .hero h1{font-size:1.9rem}
+}
+/* laptops / desktops */
+@media(min-width:1500px){
+  html{font-size:17px}
+  .container{width:min(1360px,90%)}
+}
+/* large monitors */
+@media(min-width:1920px){
+  html{font-size:19px}
+  .container{width:min(1600px,86%)}
+  header.nav .container{width:min(1700px,92%)}
+  .hero{min-height:80vh}
+}
+/* 4K / ultra-wide */
+@media(min-width:2560px){
+  html{font-size:22px}
+  .container{width:min(1900px,80%)}
+  header.nav .container{width:min(2100px,88%)}
+}
+/* short landscape phones */
+@media(max-height:480px) and (orientation:landscape){
+  .hero{min-height:auto}
+  .hero .container{padding:30px 0 90px}
+}
