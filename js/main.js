@@ -132,6 +132,22 @@
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
   setLang(localStorage.getItem('cta-lang') || 'en');
 
+  // ---------- CTA anthem player (home page) ----------
+  const anthemBtn = document.getElementById('anthemBtn');
+  if (anthemBtn) {
+    const box = document.getElementById('anthem'), cap = document.getElementById('anthemCap');
+    const audio = new Audio('images/cta_song.mpeg'); audio.preload = 'none';
+    const capText = playing => cap.innerHTML = playing
+      ? B('Now playing: CTA Anthem · tap ❚❚ to pause', 'இப்போது ஒலிக்கிறது: CTA கீதம் · இடைநிறுத்த ❚❚ அழுத்துங்கள்')
+      : B('Tap ▶ to play our CTA anthem', 'எங்கள் CTA கீதத்தைக் கேட்க ▶ அழுத்துங்கள்');
+    const lbl = anthemBtn.querySelector('.lbl'), show = playing => { lbl.innerHTML = playing ? B('Pause Anthem', 'கீதம் இடைநிறுத்த') : B('Play CTA Anthem', 'CTA கீதம் இசைக்க'); box.classList.toggle('playing', playing); anthemBtn.setAttribute('aria-pressed', playing); capText(playing); };
+    anthemBtn.addEventListener('click', () => {
+      if (audio.paused) audio.play().then(() => show(true)).catch(() => { cap.innerHTML = B('Could not play the song.', 'பாடலை இயக்க முடியவில்லை.'); });
+      else { audio.pause(); show(false); }
+    });
+    audio.addEventListener('ended', () => show(false));
+  }
+
   // ---------- Admin login ----------
   // Checked on the server (api/auth.php, PHP session cookie). The browser only keeps a copy of "am I admin?"
   // to show/hide buttons; every add/delete is checked again on the server.
