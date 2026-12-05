@@ -443,3 +443,4 @@ body.is-admin .del-btn{display:inline-flex}
 @keyframes anthem-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
 @keyframes anthem-ring2{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
 @keyframes anthem-nudge{0%,100%{transform:translate(-38%,-50%)}50%{transform:translate(-26%,-50%)}}
+.cta-stack{margin-top:34px}
