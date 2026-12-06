@@ -132,20 +132,86 @@
   document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l)));
   setLang(localStorage.getItem('cta-lang') || 'en');
 
-  // ---------- CTA anthem player (home page) ----------
-  const anthemBtn = document.getElementById('anthemBtn');
-  if (anthemBtn) {
-    const box = document.getElementById('anthem'), cap = document.getElementById('anthemCap');
-    const audio = new Audio('images/cta_song.mpeg'); audio.preload = 'none';
-    const capText = playing => cap.innerHTML = playing
-      ? B('Now playing: CTA Anthem · tap ❚❚ to pause', 'இப்போது ஒலிக்கிறது: CTA கீதம் · இடைநிறுத்த ❚❚ அழுத்துங்கள்')
-      : B('Tap ▶ to play our CTA anthem', 'எங்கள் CTA கீதத்தைக் கேட்க ▶ அழுத்துங்கள்');
-    const lbl = anthemBtn.querySelector('.lbl'), show = playing => { lbl.innerHTML = playing ? B('Pause Anthem', 'கீதம் இடைநிறுத்த') : B('Play CTA Anthem', 'CTA கீதம் இசைக்க'); box.classList.toggle('playing', playing); anthemBtn.setAttribute('aria-pressed', playing); capText(playing); };
-    anthemBtn.addEventListener('click', () => {
-      if (audio.paused) audio.play().then(() => show(true)).catch(() => { cap.innerHTML = B('Could not play the song.', 'பாடலை இயக்க முடியவில்லை.'); });
-      else { audio.pause(); show(false); }
+  // ---------- CTA anthem player ----------
+  let anthem = document.getElementById('anthem');
+  if (!anthem) {
+    anthem = document.createElement('div');
+    anthem.className = 'anthem anthem-floating';
+    anthem.innerHTML = `<button class="anthem-btn" id="anthemBtn" type="button" aria-pressed="false"><span class="ico"><span class="shape play"></span><span class="shape pause"></span></span><span class="lbl"></span><span class="vis" aria-hidden="true"><span class="note">♫</span><span class="eq"><i></i><i></i><i></i><i></i></span></span></button><span class="anthem-cap" id="anthemCap"></span>`;
+    document.body.append(anthem);
+  }
+  const anthemBtn = anthem.querySelector('#anthemBtn'), cap = anthem.querySelector('#anthemCap');
+  const lbl = anthemBtn.querySelector('.lbl');
+  const audio = new Audio('images/cta_song.mpeg');
+  let shouldResume = sessionStorage.getItem('cta-anthem-playing') === '1';
+  audio.preload = shouldResume ? 'metadata' : 'none';
+  let playRequest = 0;
+  const saveState = () => {
+    sessionStorage.setItem('cta-anthem-time', String(audio.currentTime || 0));
+    sessionStorage.setItem('cta-anthem-playing', shouldResume ? '1' : '0');
+  };
+  const show = (playing, failed = false) => {
+    lbl.innerHTML = playing ? B('Pause Anthem', 'கீதம் இடைநிறுத்த') : B('Play CTA Anthem', 'CTA கீதம் இசைக்க');
+    anthem.classList.toggle('playing', playing);
+    anthemBtn.setAttribute('aria-pressed', String(playing));
+    cap.innerHTML = failed
+      ? B('Could not play the song.', 'பாடலை இயக்க முடியவில்லை.')
+      : playing
+        ? B('Now playing: CTA Anthem · tap ❚❚ to pause', 'இப்போது ஒலிக்கிறது: CTA கீதம் · இடைநிறுத்த ❚❚ அழுத்துங்கள்')
+        : B('Tap ▶ to play our CTA anthem', 'எங்கள் CTA கீதத்தைக் கேட்க ▶ அழுத்துங்கள்');
+  };
+  const play = () => {
+    const request = ++playRequest;
+    shouldResume = true;
+    saveState();
+    show(true);
+    audio.play().then(() => {
+      if (request === playRequest) saveState();
+    }).catch(() => {
+      if (request !== playRequest) return;
+      shouldResume = false;
+      saveState();
+      show(false, true);
     });
-    audio.addEventListener('ended', () => show(false));
+  };
+  anthemBtn.addEventListener('click', () => {
+    if (shouldResume || !audio.paused) {
+      ++playRequest;
+      shouldResume = false;
+      audio.pause();
+      saveState();
+      show(false);
+    } else {
+      play();
+    }
+  });
+  audio.addEventListener('timeupdate', saveState);
+  audio.addEventListener('playing', () => {
+    if (!shouldResume) return;
+    show(true);
+    saveState();
+  });
+  audio.addEventListener('ended', () => {
+    shouldResume = false;
+    saveState();
+    sessionStorage.setItem('cta-anthem-time', '0');
+    show(false);
+  });
+  audio.addEventListener('error', () => {
+    shouldResume = false;
+    saveState();
+    show(false, true);
+  });
+  addEventListener('pagehide', saveState);
+  show(shouldResume);
+  if (shouldResume) {
+    const resume = () => {
+      const time = Number(sessionStorage.getItem('cta-anthem-time')) || 0;
+      audio.currentTime = Math.min(time, audio.duration || time);
+      play();
+    };
+    audio.addEventListener('loadedmetadata', resume, { once: true });
+    audio.load();
   }
 
   // ---------- Admin login ----------

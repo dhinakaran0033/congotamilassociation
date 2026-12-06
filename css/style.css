@@ -444,6 +444,9 @@ body.is-admin .del-btn{display:inline-flex}
 @keyframes anthem-ring2{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
 @keyframes anthem-nudge{0%,100%{transform:translate(-38%,-50%)}50%{transform:translate(-26%,-50%)}}
 .cta-stack{margin-top:34px}
+.anthem-floating{display:none;position:fixed;left:20px;bottom:22px;z-index:95}
+.anthem-floating.playing{display:flex}
+.anthem-floating .anthem-cap{display:none}
 
 /* ---------- Extra responsive polish: very small phones, tablets, laptops, big screens ---------- */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -471,6 +474,7 @@ p,h1,h2,h3,h4,.notice,.event .body{overflow-wrap:anywhere}
   .anthem-btn{min-width:0;padding:8px 18px 8px 10px;font-size:.88rem}
   .anthem-btn .vis{display:none}
   .anthem-cap{text-align:center;font-size:.8rem}
+  .anthem-floating{left:14px;bottom:78px}
   .section{padding:52px 0}
   .stats{margin-top:-40px}
   .masonry{columns:2 140px;column-gap:12px}
